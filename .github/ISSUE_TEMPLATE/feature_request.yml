@@ -1,0 +1,26 @@
+name: Feature request
+description: Suggest an improvement to Video Processing Tool.
+title: "[Feature]: "
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Use a synthetic or public-domain example. Do not attach private or copyrighted media without permission.
+  - type: textarea
+    id: need
+    attributes:
+      label: What need should this address?
+    validations:
+      required: true
+  - type: textarea
+    id: proposal
+    attributes:
+      label: What would you like the tool to do?
+    validations:
+      required: true
+  - type: textarea
+    id: alternatives
+    attributes:
+      label: Alternatives considered
+    validations:
+      required: false
