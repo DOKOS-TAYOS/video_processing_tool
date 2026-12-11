@@ -44,4 +44,6 @@ jobs:
       - name: Lint
         run: python -m ruff check .
       - name: Test
-        run: python -m pytest -q
+        run: |
+          python -c "from pathlib import Path; Path('.tmp').mkdir(exist_ok=True)"
+          python -m pytest -q
