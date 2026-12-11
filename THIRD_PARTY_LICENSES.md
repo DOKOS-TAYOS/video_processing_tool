@@ -17,10 +17,8 @@ pinned lockfile versions.
 |-------------|------------------------|--------------------|--------------------------------------------------|
 | numpy       | >=2.1,<3.0             | BSD-3-Clause       | https://numpy.org/                               |
 | scipy       | >=1.14,<2.0            | BSD-3-Clause       | https://scipy.org/                               |
-| soundfile   | >=0.12,<1.0            | BSD-3-Clause       | https://python-soundfile.readthedocs.io/         |
 | pyloudnorm  | >=0.1.1,<0.3           | MIT                | https://github.com/csteinmetz1/pyloudnorm        |
 | noisereduce | >=3.0,<4.0             | MIT                | https://github.com/timsainb/noisereduce          |
-| typer       | >=0.12,<1.0            | MIT                | https://typer.tiangolo.com/                      |
 
 Notes:
 
