@@ -120,7 +120,7 @@ def decode_audio_file(
     detected_sample_rate, pcm = wavfile.read(decoded_path, mmap=True)
     if pcm.dtype.kind != "i" or pcm.dtype.itemsize != 2:
         raise FFmpegCommandError("FFmpeg no genero audio PCM de 16 bits.")
-    audio = pcm.astype(np.float32)
+    audio = np.asarray(pcm, dtype=np.float32)
     audio *= np.float32(1.0 / PCM_SCALE)
     return audio, int(detected_sample_rate)
 

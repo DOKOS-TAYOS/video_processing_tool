@@ -5,9 +5,9 @@ import pytest
 from scipy.io import wavfile
 
 from video_processing.ffmpeg_io import (
+    PCM_BLOCK_FRAMES,
     FFmpegCommandError,
     FFmpegNoAudioStreamError,
-    PCM_BLOCK_FRAMES,
     decode_audio_file,
     encode_audio_file,
 )
@@ -49,6 +49,7 @@ def test_decode_pcm16_exact_values(
     audio, rate = decode_audio_file(tmp_path / "input.wav", 48000, tmp_path)
 
     assert rate == 48000
+    assert type(audio) is np.ndarray
     assert audio.dtype == np.float32
     np.testing.assert_array_equal(audio, pcm.astype(np.float32) / 32768)
 
