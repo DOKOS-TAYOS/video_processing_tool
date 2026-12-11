@@ -1,7 +1,7 @@
 from pathlib import Path
 
 import numpy as np
-import soundfile as sf
+from scipy.io import wavfile
 
 from video_processing.config import load_app_config
 from video_processing.ffmpeg_io import FFmpegNotAvailableError
@@ -11,7 +11,7 @@ from video_processing.processing import process_audio_job
 def create_test_wave(path: Path, sample_rate: int = 48000, seconds: int = 3) -> None:
     timeline = np.linspace(0, seconds, sample_rate * seconds, endpoint=False)
     signal = (0.05 * np.sin(2 * np.pi * 220 * timeline)).astype(np.float32)
-    sf.write(path, signal, sample_rate)
+    wavfile.write(path, sample_rate, np.floor(signal * 32768).astype(np.int16))
 
 
 def test_process_audio_job_uses_default_curve_when_custom_curve_is_missing(tmp_path: Path) -> None:

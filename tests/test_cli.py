@@ -1,14 +1,14 @@
 from pathlib import Path
 
 import pytest
-from typer.testing import CliRunner
 
-from video_processing.cli import app
+from video_processing.cli import run_cli
 from video_processing.ffmpeg_io import FFmpegNoAudioStreamError
 
 
-def test_cli_asks_for_dialogs_when_paths_are_missing(tmp_path, monkeypatch) -> None:
-    runner = CliRunner()
+def test_cli_asks_for_dialogs_when_paths_are_missing(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
     chosen_input = tmp_path / "input.wav"
     chosen_input.write_bytes(b"audio")
     chosen_output = tmp_path / "output"
@@ -21,15 +21,17 @@ def test_cli_asks_for_dialogs_when_paths_are_missing(tmp_path, monkeypatch) -> N
         lambda input_path, output_dir, output_format, config: None,
     )
 
-    result = runner.invoke(app, ["process-audio"])
+    result = run_cli(["process-audio"])
 
-    assert result.exit_code == 0
-    assert "Abriendo selector de archivo" in result.stdout
-    assert "Abriendo selector de carpeta de salida" in result.stdout
+    assert result == 0
+    output = capsys.readouterr().out
+    assert "Abriendo selector de archivo" in output
+    assert "Abriendo selector de carpeta de salida" in output
 
 
-def test_cli_uses_explicit_paths_without_opening_dialogs(tmp_path: Path, monkeypatch) -> None:
-    runner = CliRunner()
+def test_cli_uses_explicit_paths_without_opening_dialogs(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
     input_path = tmp_path / "voice.wav"
     input_path.write_bytes(b"audio")
     output_dir = tmp_path / "out"
@@ -53,8 +55,7 @@ def test_cli_uses_explicit_paths_without_opening_dialogs(tmp_path: Path, monkeyp
 
     monkeypatch.setattr("video_processing.cli.process_audio_job", fake_process_audio_job)
 
-    result = runner.invoke(
-        app,
+    result = run_cli(
         [
             "process-audio",
             "--input",
@@ -63,17 +64,16 @@ def test_cli_uses_explicit_paths_without_opening_dialogs(tmp_path: Path, monkeyp
             str(output_dir),
             "--format",
             "mp3",
-        ],
+        ]
     )
 
-    assert result.exit_code == 0
+    assert result == 0
     assert received == {"input": input_path, "output_dir": output_dir, "format": "mp3"}
 
 
 def test_cli_mode_1_uses_explicit_paths_without_opening_dialogs(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    runner = CliRunner()
     input_path = tmp_path / "clip.mp4"
     input_path.write_bytes(b"video")
     output_dir = tmp_path / "out"
@@ -97,8 +97,7 @@ def test_cli_mode_1_uses_explicit_paths_without_opening_dialogs(
 
     monkeypatch.setattr("video_processing.cli.process_mode_1_job", fake_process_mode_1_job)
 
-    result = runner.invoke(
-        app,
+    result = run_cli(
         [
             "mode-1",
             "--input",
@@ -107,17 +106,16 @@ def test_cli_mode_1_uses_explicit_paths_without_opening_dialogs(
             str(output_dir),
             "--format",
             "mp3",
-        ],
+        ]
     )
 
-    assert result.exit_code == 0
+    assert result == 0
     assert received == {"input": input_path, "output_dir": output_dir, "format": "mp3"}
 
 
 def test_cli_mode_1_shows_clear_message_when_media_has_no_audio(
-    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
 ) -> None:
-    runner = CliRunner()
     input_path = tmp_path / "clip.mp4"
     input_path.write_bytes(b"video")
     output_dir = tmp_path / "out"
@@ -131,19 +129,18 @@ def test_cli_mode_1_shows_clear_message_when_media_has_no_audio(
         ),
     )
 
-    result = runner.invoke(
-        app,
-        ["mode-1", "--input", str(input_path), "--output-dir", str(output_dir)],
-    )
+    result = run_cli(["mode-1", "--input", str(input_path), "--output-dir", str(output_dir)])
 
-    assert result.exit_code == 1
-    assert "El archivo no contiene una pista de audio utilizable para el modo 1." in result.stdout
+    assert result == 1
+    assert (
+        "El archivo no contiene una pista de audio utilizable para el modo 1."
+        in capsys.readouterr().out
+    )
 
 
 def test_cli_mode_2_uses_explicit_paths_without_opening_dialogs(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    runner = CliRunner()
     video_path = tmp_path / "clip.mp4"
     audio_path = tmp_path / "voice.wav"
     video_path.write_bytes(b"video")
@@ -174,8 +171,7 @@ def test_cli_mode_2_uses_explicit_paths_without_opening_dialogs(
 
     monkeypatch.setattr("video_processing.cli.process_mode_2_job", fake_process_mode_2_job)
 
-    result = runner.invoke(
-        app,
+    result = run_cli(
         [
             "mode-2",
             "--video",
@@ -186,10 +182,10 @@ def test_cli_mode_2_uses_explicit_paths_without_opening_dialogs(
             str(output_dir),
             "--format",
             "mp3",
-        ],
+        ]
     )
 
-    assert result.exit_code == 0
+    assert result == 0
     assert received == {
         "video": video_path,
         "audio": audio_path,
@@ -199,9 +195,8 @@ def test_cli_mode_2_uses_explicit_paths_without_opening_dialogs(
 
 
 def test_cli_mode_2_shows_clear_message_when_video_has_no_audio_reference(
-    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
 ) -> None:
-    runner = CliRunner()
     video_path = tmp_path / "clip.mp4"
     audio_path = tmp_path / "voice.wav"
     video_path.write_bytes(b"video")
@@ -217,8 +212,7 @@ def test_cli_mode_2_shows_clear_message_when_video_has_no_audio_reference(
         ),
     )
 
-    result = runner.invoke(
-        app,
+    result = run_cli(
         [
             "mode-2",
             "--video",
@@ -227,8 +221,34 @@ def test_cli_mode_2_shows_clear_message_when_video_has_no_audio_reference(
             str(audio_path),
             "--output-dir",
             str(output_dir),
-        ],
+        ]
     )
 
-    assert result.exit_code == 1
-    assert "El archivo no contiene una pista de audio utilizable para el modo 2." in result.stdout
+    assert result == 1
+    assert (
+        "El archivo no contiene una pista de audio utilizable para el modo 2."
+        in capsys.readouterr().out
+    )
+
+
+@pytest.mark.parametrize("command", ["process-audio", "mode-1", "mode-2"])
+def test_cli_help(command: str, capsys: pytest.CaptureFixture[str]) -> None:
+    assert run_cli([command, "--help"]) == 0
+    output = capsys.readouterr().out
+    for option in ("--output-dir", "--format", "--config"):
+        assert option in output
+    assert ("--video" if command == "mode-2" else "--input") in output
+
+
+@pytest.mark.parametrize("args", [[], ["unknown"], ["mode-2"], ["process-audio", "--out", "x"]])
+def test_cli_invalid_arguments(args: list[str], capsys: pytest.CaptureFixture[str]) -> None:
+    assert run_cli(args) == 2
+    assert "error:" in capsys.readouterr().err
+
+
+def test_cli_cancelled_dialog(
+    monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    monkeypatch.setattr("video_processing.cli.pick_input_file", lambda: None)
+    assert run_cli(["process-audio"]) == 1
+    assert "No se selecciono ningun archivo de entrada" in capsys.readouterr().out

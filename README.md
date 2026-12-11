@@ -10,6 +10,11 @@ CLI en Python para procesar audio con un flujo inspirado en un workflow personal
 
 ## Uso rapido
 
+Los comandos y opciones se consultan con `video-processing --help` y
+`video-processing mode-1 --help` (o el subcomando correspondiente). La CLI
+utiliza `argparse`; las opciones de autocompletado de shell propias de Typer
+ya no estan disponibles.
+
 ```powershell
 .venv\Scripts\activate
 video-processing process-audio

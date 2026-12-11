@@ -5,12 +5,13 @@ import subprocess
 import sys
 import tempfile
 import uuid
+import wave
 from pathlib import Path
 from typing import Final
 
 import numpy as np
-import soundfile as sf
 from numpy.typing import NDArray
+from scipy.io import wavfile
 
 
 class FFmpegNotAvailableError(RuntimeError):
@@ -26,7 +27,8 @@ class FFmpegNoAudioStreamError(FFmpegCommandError):
 
 
 AudioArray = NDArray[np.float32]
-PCM_SUBTYPE: Final[str] = "PCM_16"
+PCM_SCALE: Final[float] = 32768.0
+PCM_BLOCK_FRAMES: Final[int] = 262_144
 
 
 def ensure_ffmpeg_available() -> None:
@@ -115,8 +117,32 @@ def decode_audio_file(
             )
             raise FFmpegNoAudioStreamError(message) from exc
         raise
-    audio, detected_sample_rate = sf.read(decoded_path, dtype="float32", always_2d=False)
-    return np.asarray(audio, dtype=np.float32), int(detected_sample_rate)
+    detected_sample_rate, pcm = wavfile.read(decoded_path, mmap=True)
+    if pcm.dtype.kind != "i" or pcm.dtype.itemsize != 2:
+        raise FFmpegCommandError("FFmpeg no genero audio PCM de 16 bits.")
+    audio = np.asarray(pcm, dtype=np.float32)
+    audio *= np.float32(1.0 / PCM_SCALE)
+    return audio, int(detected_sample_rate)
+
+
+def _write_pcm16(path: Path, audio: AudioArray, sample_rate: int) -> None:
+    """Write PCM16 with bounded temporary memory and the previous quantization rule."""
+    channels = 1 if audio.ndim == 1 else audio.shape[1]
+    with wave.open(str(path), "wb") as output:
+        output.setnchannels(channels)
+        output.setsampwidth(2)
+        output.setframerate(sample_rate)
+        for start in range(0, len(audio), PCM_BLOCK_FRAMES):
+            block = np.clip(audio[start : start + PCM_BLOCK_FRAMES], -1.0, 1.0)
+            block[np.isnan(block)] = -1.0
+            # libsndfile rounded to signed 32-bit precision before discarding
+            # the lower 16 bits. Keep that rule, including negative values.
+            block *= np.float32(2**31)
+            np.rint(block, out=block)
+            block *= np.float32(2**-16)
+            np.floor(block, out=block)
+            np.clip(block, -32768, 32767, out=block)
+            output.writeframesraw(block.astype("<i2").tobytes())
 
 
 def encode_audio_file(
@@ -126,7 +152,7 @@ def encode_audio_file(
     runtime_dir: Path,
 ) -> Path:
     intermediate_path = runtime_dir / "processed.wav"
-    sf.write(intermediate_path, audio, sample_rate, subtype=PCM_SUBTYPE)
+    _write_pcm16(intermediate_path, audio, sample_rate)
 
     if output_path.suffix.lower() == ".mp3":
         command = [
