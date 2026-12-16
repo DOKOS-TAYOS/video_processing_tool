@@ -2,56 +2,168 @@
 
 CLI en Python para procesar audio con un flujo inspirado en un workflow personal tipo Audacity (sin afiliacion con el software Audacity) y dejar el proyecto listo para fases futuras de sincronizacion y recorte.
 
-## Requisitos
+## Requisitos y comandos
 
-- Python 3.12
-- FFmpeg accesible desde la terminal
-- Entorno virtual `.venv`
+- Git, Python 3.12 y FFmpeg/FFprobe disponibles en la terminal.
+- Trabaja desde la raíz de la copia del repositorio. Usa archivos propios o de prueba.
+- [Instalar](#instalación-desde-cero) · [Procesar audio](#procesar-audio) · [Modo 1](#modo-1) · [Modo 2](#modo-2) · [Pruebas](#pruebas-locales) · [Build Windows](#build-windows).
 
-## Uso rapido
+## Instalación desde cero
 
-Los comandos y opciones se consultan con `video-processing --help` y
-`video-processing mode-1 --help` (o el subcomando correspondiente). La CLI
-utiliza `argparse`; las opciones de autocompletado de shell propias de Typer
-ya no estan disponibles.
-
-```powershell
-.venv\Scripts\activate
-video-processing process-audio
-```
-
-Tambien puedes pasar rutas directamente:
+Instala Git y Python 3.12 antes de ejecutar estos bloques. Para FFmpeg en Windows,
+puedes usar WinGet (si está disponible) o los paquetes enlazados desde
+[ffmpeg.org/download.html](https://ffmpeg.org/download.html). Si instalas FFmpeg
+manualmente, añade su carpeta de ejecutables al PATH.
 
 ```powershell
-video-processing process-audio --input C:\ruta\audio.wav --output-dir C:\ruta\salida --format wav
+winget install --id Gyan.FFmpeg --exact
 ```
 
-Para `Modo 1`, parte de un video o de cualquier medio con audio y genera el audio procesado junto con un plan base de sincronizacion:
+Abre una terminal nueva y verifica que ambos ejecutables responden. Desde una
+carpeta donde quieras crear la copia local:
 
 ```powershell
-video-processing mode-1 --input C:\ruta\clip.mp4 --output-dir C:\ruta\salida --format wav
+git clone https://github.com/DOKOS-TAYOS/video_processing_tool.git
+cd video_processing_tool
+py -3.12 -m venv .venv
+.\.venv\Scripts\python.exe -m pip install -e .
+ffmpeg -version
+ffprobe -version
+.\.venv\Scripts\video-processing.exe --help
 ```
 
-La salida incluye:
+Linux (por ejemplo Ubuntu/Debian): instala FFmpeg con
+`sudo apt install ffmpeg` y asegúrate de disponer de Python 3.12 con soporte venv.
+Desde la carpeta de descarga:
 
-- audio procesado (`__processed.wav` o `__processed.mp3`)
-- plan de edicion JSON (`__edit_plan.json`) con:
-  - `speech_start`
-  - `first_loud_sound`
-  - `recommended_anchor`
-  - avisos de deteccion si falta alguna marca fiable
+```bash
+git clone https://github.com/DOKOS-TAYOS/video_processing_tool.git
+cd video_processing_tool
+python3.12 -m venv .venv
+.venv/bin/python -m pip install -e .
+ffmpeg -version
+ffprobe -version
+.venv/bin/video-processing --help
+```
 
-Para `Modo 2`, combina video y audio externo. El audio externo se procesa y exporta, y el audio de camara se usa para calcular el offset con el video:
+El último comando muestra los subcomandos disponibles. Si falla algún paso,
+corrige el error antes de continuar. No es necesario activar el entorno.
+Los bloques siguientes asumen que la instalación ha terminado y que estás en la
+raíz del repositorio. Para actualizar una copia limpia, revisa `git status`,
+ejecuta `git pull --ff-only` y repite la instalación editable con el intérprete
+del entorno. No sobrescribas ajustes locales.
+
+## Procesar audio
+
+Para seleccionar el archivo y la carpeta de salida mediante diálogos (requiere
+una sesión gráfica con Tkinter):
 
 ```powershell
-video-processing mode-2 --video C:\ruta\clip.mp4 --audio C:\ruta\voz.wav --output-dir C:\ruta\salida --format wav
+.\.venv\Scripts\video-processing.exe process-audio
 ```
 
-La salida mantiene el mismo `edit_plan.json`, ampliado con:
+Para indicar rutas sin diálogos, PowerShell:
 
-- `inputs`: rutas del video y del audio externo
-- `video_sync`: offset estimado entre audio externo y audio de camara
-- `edits`: recortes de silencios y marcas de pausas largas aplicadas al audio final
+```powershell
+$audio = Read-Host "Ruta del archivo de audio"
+$salida = Read-Host "Ruta de una carpeta de salida nueva o vacía"
+.\.venv\Scripts\video-processing.exe process-audio --input $audio --output-dir $salida --format wav
+```
+
+Linux/Bash:
+
+```bash
+read -r -p "Ruta del archivo de audio: " audio
+read -r -p "Carpeta de salida nueva o vacía: " salida
+.venv/bin/video-processing process-audio --input "$audio" --output-dir "$salida" --format wav
+```
+
+El resultado es un archivo de audio procesado; la CLI imprime su ruta.
+Puedes elegir `--format mp3` en lugar de `wav`.
+
+## Modo 1
+
+Genera audio procesado y un plan de edición JSON a partir de un vídeo o medio
+con audio. PowerShell:
+
+```powershell
+$entrada = Read-Host "Ruta del vídeo o medio"
+$salida = Read-Host "Carpeta de salida nueva o vacía"
+.\.venv\Scripts\video-processing.exe mode-1 --input $entrada --output-dir $salida --format wav
+```
+
+Linux/Bash:
+
+```bash
+read -r -p "Ruta del vídeo o medio: " entrada
+read -r -p "Carpeta de salida nueva o vacía: " salida
+.venv/bin/video-processing mode-1 --input "$entrada" --output-dir "$salida" --format wav
+```
+
+Comprueba el audio `__processed.wav` y el plan `__edit_plan.json`. El plan
+incluye `speech_start`, `first_loud_sound`, `recommended_anchor` y avisos cuando
+no hay una marca fiable. No equivale a un vídeo final ya editado.
+
+## Modo 2
+
+Combina vídeo y audio externo de una misma grabación. El audio de cámara
+permite estimar el offset; el audio externo se procesa y exporta.
+
+```powershell
+$video = Read-Host "Ruta del vídeo"
+$audio = Read-Host "Ruta del audio externo"
+$salida = Read-Host "Carpeta de salida nueva o vacía"
+.\.venv\Scripts\video-processing.exe mode-2 --video $video --audio $audio --output-dir $salida --format wav
+```
+
+```bash
+read -r -p "Ruta del vídeo: " video
+read -r -p "Ruta del audio externo: " audio
+read -r -p "Carpeta de salida nueva o vacía: " salida
+.venv/bin/video-processing mode-2 --video "$video" --audio "$audio" --output-dir "$salida" --format wav
+```
+
+Revisa el audio y el JSON: `inputs`, `video_sync` y `edits`. Comprueba el offset
+y los avisos antes de utilizar el plan para editar vídeo.
+
+## Prueba sintética
+
+Desde la raíz, con FFmpeg instalado, crea una señal de prueba en una carpeta
+temporal nueva. No sirve para evaluar detección de voz real.
+
+```powershell
+$demo = Join-Path ([System.IO.Path]::GetTempPath()) ("video-processing-" + [guid]::NewGuid())
+New-Item -ItemType Directory -Path $demo | Out-Null
+ffmpeg -n -f lavfi -i "sine=frequency=440:duration=5" (Join-Path $demo "demo.wav")
+if ($LASTEXITCODE -ne 0) { throw "Falló FFmpeg" }
+.\.venv\Scripts\video-processing.exe process-audio --input (Join-Path $demo "demo.wav") --output-dir $demo --format wav
+Get-ChildItem $demo
+```
+
+El directorio debe contener el WAV de entrada y el procesado si el comando
+termina correctamente. Esta receta está contrastada con las opciones de la CLI;
+no constituye una prueba de instalación ejecutada en todos los sistemas.
+
+## Pruebas locales
+
+Instala el extra de desarrollo en el entorno existente y ejecuta las pruebas
+desde la raíz.
+
+```powershell
+.\.venv\Scripts\python.exe -m pip install -e ".[dev]"
+.\.venv\Scripts\python.exe -m pytest
+.\.venv\Scripts\python.exe -m ruff check .
+```
+
+```bash
+.venv/bin/python -m pip install -e ".[dev]"
+.venv/bin/python -m pytest
+.venv/bin/python -m ruff check .
+```
+
+Si la CLI no arranca, comprueba el intérprete, el PATH de FFmpeg/FFprobe y
+`--help` del subcomando. Si faltan los diálogos en Linux, usa rutas explícitas
+o instala Tkinter para tu distribución e intérprete.
 
 ## Configuracion
 
@@ -104,7 +216,7 @@ Dependencias de terceros y FFmpeg (runtime externo, no incluido): `NOTICE` y `TH
 
 ## Build Windows
 
-Para generar un `.exe` único en Windows:
+Desde la raíz de la copia instalada con `.venv` de Windows, genera un `.exe` único. El script instala el extra `build-win` y empaqueta `config/`. FFmpeg sigue siendo un requisito externo:
 
 ```powershell
 .\scripts\build_windows_exe.ps1
